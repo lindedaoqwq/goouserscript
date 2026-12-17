@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="goouserscript — 轻量的请求重定向与干扰资源屏蔽用户脚本。支持 Tampermonkey 与 Violentmonkey，所有规则均在本地运行。">
+    <meta name="description" content="goouserscript — 轻量的请求重定向用户脚本。支持 Tampermonkey 与 Violentmonkey，所有规则均在本地运行。">
     <meta name="theme-color" content="#09090b">
     <meta property="og:title" content="goouserscript — 更少干扰，更顺的浏览">
-    <meta property="og:description" content="3 条重定向规则，5 条屏蔽规则，document-start 尽早运行。免费、开源、无遥测。">
+    <meta property="og:description" content="3 条重定向规则，document-start 尽早运行。免费、开源、无遥测。">
     <meta property="og:type" content="website">
     <title>goouserscript — 轻量请求重定向脚本</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23101014'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23c084fc' stroke-width='4'/%3E%3Cpath d='M9 32h46M32 19c7 7 7 19 0 26M32 19c-7 7-7 19 0 26' fill='none' stroke='%23a855f7' stroke-width='3'/%3E%3C/svg%3E">
@@ -91,7 +91,7 @@
                 <a href="#faq">FAQ</a>
             </div>
             <div class="nav-actions">
-                <span class="version-pill">v1.1.0</span>
+                <span class="version-pill">v1.1.1</span>
                 <a class="icon-link" href="https://github.com/lindedaoqwq/goouserscript" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看源码">
                     <svg class="icon"><use href="#i-github"/></svg>
                 </a>
@@ -108,7 +108,7 @@
                 为日常浏览减负
             </div>
             <h1 class="reveal delay-1">更少干扰，<br><span class="gradient-text">更顺的浏览。</span></h1>
-            <p class="hero-description reveal delay-2">一个轻量的跨站用户脚本。自动重定向指定资源，拦截干扰请求，<br class="desktop-break">从页面加载的第一步开始工作。</p>
+            <p class="hero-description reveal delay-2">一个轻量的跨站用户脚本。自动重定向指定资源，<br class="desktop-break">从页面加载的第一步开始工作。</p>
             <div class="hero-actions reveal delay-3">
                 <a class="button button-primary" href="./goouserscript.user.js" data-install>
                     <svg class="icon"><use href="#i-download"/></svg>
@@ -159,16 +159,16 @@
                             </div>
                         </div>
                         <div class="flow-row">
-                            <div class="flow-icon flow-icon-red">
-                                <svg class="icon"><use href="#i-shield"/></svg>
+                            <div class="flow-icon flow-icon-purple">
+                                <svg class="icon"><use href="#i-route"/></svg>
                             </div>
                             <div class="flow-main">
-                                <code>analytics.tiktok.com</code>
-                                <span>屏蔽规则命中</span>
+                                <code>www.google.com/recaptcha/</code>
+                                <span>reCaptcha 镜像</span>
                             </div>
                             <div class="flow-result">
-                                <span class="result-tag result-blocked">已拦截</span>
-                                <code>request blocked</code>
+                                <span class="result-tag result-redirect">重定向</span>
+                                <code>recaptcha.net/recaptcha/</code>
                             </div>
                         </div>
                         <div class="flow-row">
@@ -204,7 +204,6 @@
 
         <section class="stats container" aria-label="脚本概览">
             <div class="stat"><strong>03</strong><span>重定向规则</span></div>
-            <div class="stat"><strong>05</strong><span>屏蔽规则</span></div>
             <div class="stat"><strong>02</strong><span>请求通道覆盖</span></div>
             <div class="stat"><strong>00</strong><span>遥测与数据上传</span></div>
         </section>
@@ -227,16 +226,6 @@
                     </div>
                 </article>
                 <article class="feature-card reveal delay-1">
-                    <div class="feature-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
-                    <h3>干扰请求屏蔽</h3>
-                    <p>拦截指定分析、登录与脚本资源，减少不必要的外部请求。</p>
-                    <div class="mini-stack" aria-hidden="true">
-                        <span>analytics.tiktok.com</span>
-                        <span>connect.facebook.net</span>
-                        <span>firebase.googleapis.com</span>
-                    </div>
-                </article>
-                <article class="feature-card reveal">
                     <div class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></div>
                     <h3>动态 DOM 守护</h3>
                     <p>MutationObserver 持续检查新增节点和属性变化，低频扫描作为兜底。</p>
@@ -246,7 +235,7 @@
                     <h3>覆盖两种请求方式</h3>
                     <p>同时 Hook <code>fetch</code> 与 <code>XMLHttpRequest</code>，并处理常用资源属性赋值。</p>
                 </article>
-                <article class="feature-card feature-wide feature-privacy reveal delay-2">
+                <article class="feature-card feature-privacy reveal delay-2">
                     <div class="feature-icon"><svg class="icon"><use href="#i-eye"/></svg></div>
                     <h3>没有后台，也没有遥测</h3>
                     <p>脚本不包含统计、上报或远程配置。所有匹配和改写都发生在你的浏览器中，日志只输出到本地控制台。</p>
@@ -309,7 +298,7 @@
                     <p>直接前往脚本安装页，随后在管理器中确认。</p>
                     <a class="button button-primary button-full" href="./goouserscript.user.js" data-install>
                         <svg class="icon"><use href="#i-download"/></svg>
-                        安装 v1.1.0
+                        安装 v1.1.1
                     </a>
                     <button class="copy-field" type="button" data-copy-install aria-label="复制完整安装链接">
                         <span id="install-url">goouserscript.user.js</span>
@@ -355,20 +344,6 @@
                         </div>
                     </div>
                 </article>
-
-                <article class="rules-card reveal delay-1">
-                    <div class="rules-card-head">
-                        <span class="rules-icon rules-icon-red"><svg class="icon"><use href="#i-shield"/></svg></span>
-                        <div><h3>屏蔽</h3><span>5 BLOCKS</span></div>
-                    </div>
-                    <ul class="block-list">
-                        <li><code>www.google.com/jsapi</code><span>指定入口</span></li>
-                        <li><code>firebase.googleapis.com/</code><span>整段前缀</span></li>
-                        <li><code>accounts.google.com/gsi/client</code><span>指定入口</span></li>
-                        <li><code>analytics.tiktok.com/</code><span>整段前缀</span></li>
-                        <li><code>connect.facebook.net/</code><span>整段前缀</span></li>
-                    </ul>
-                </article>
             </div>
             <p class="rules-footnote reveal">
                 <svg class="icon"><use href="#i-code"/></svg>
@@ -402,7 +377,7 @@
                         <span>怎样确认规则已经生效？</span>
                         <svg class="icon faq-chevron"><use href="#i-chevron"/></svg>
                     </summary>
-                    <div class="faq-answer"><p>在任意网页打开开发者工具的 Console，看到 <code>[goouserscript] userscript 已加载</code> 表示脚本已注入。访问会加载命中规则资源的页面时，控制台会显示“重定向”“已屏蔽”或“已阻止”等日志；Network 面板中也能查看对应请求。</p></div>
+                    <div class="faq-answer"><p>在任意网页打开开发者工具的 Console，看到 <code>[goouserscript] userscript 已加载</code> 表示脚本已注入。访问会加载命中规则资源的页面时，控制台会显示“重定向”日志；Network 面板中也能查看对应请求。</p></div>
                 </details>
                 <details class="faq-item">
                     <summary>
@@ -416,7 +391,7 @@
                         <span>脚本提供代理或加速服务吗？</span>
                         <svg class="icon faq-chevron"><use href="#i-chevron"/></svg>
                     </summary>
-                    <div class="faq-answer"><p>不提供。它只执行公开的 URL 重定向与屏蔽规则，不是 VPN 或代理，也不保证任何第三方镜像在你的网络环境中始终可用。若镜像失效，可以在脚本中修改或移除对应规则。</p></div>
+                    <div class="faq-answer"><p>不提供。它只执行公开的 URL 重定向规则，不是 VPN 或代理，也不保证任何第三方镜像在你的网络环境中始终可用。若镜像失效，可以在脚本中修改或移除对应规则。</p></div>
                 </details>
                 <details class="faq-item">
                     <summary>
@@ -469,7 +444,7 @@
         </div>
         <div class="container footer-bottom">
             <span>© <span id="year">2026</span> goouserscript · MIT License</span>
-            <span>与 Google、TikTok、Meta 及第三方镜像服务无关。</span>
+            <span>与 Google 及第三方镜像服务无关。</span>
         </div>
     </footer>
 

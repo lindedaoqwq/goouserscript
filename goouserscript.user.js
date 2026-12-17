@@ -4,7 +4,7 @@
 // @description  nope
 // @author       lindedaoqwq
 // @license      MIT
-// @version      1.1.0
+// @version      1.1.1
 // @grant        none
 // @match        *://*/*
 // @run-at       document-start
@@ -34,17 +34,6 @@
         }
     ];
 
-    // ============================================
-    // Gooreplacer 屏蔽规则
-    // ============================================
-    const BLOCK_RULES = [
-        /^https?:\/\/www\.google\.com\/jsapi(\?|$)/i,
-        /^https?:\/\/firebase\.googleapis\.com\//i,
-        /^https?:\/\/accounts\.google\.com\/gsi\/client(\?|$)/i,
-        /^https?:\/\/analytics\.tiktok\.com\//i,
-        /^https?:\/\/connect\.facebook\.net\//i
-    ];
-
     function normalizeUrl(url) {
         if (!url || typeof url !== 'string') return '';
         try {
@@ -52,11 +41,6 @@
         } catch (_) {
             return url;
         }
-    }
-
-    function isBlocked(url) {
-        const full = normalizeUrl(url);
-        return BLOCK_RULES.some(reg => reg.test(full));
     }
 
     function rewriteUrl(url) {
@@ -72,7 +56,7 @@
     }
 
     // ============================================
-    // 1. 拦截 fetch
+    // 1. Hook fetch
     // ============================================
     const origFetch = window.fetch;
     if (typeof origFetch === 'function') {
@@ -82,11 +66,6 @@
                 url = input;
             } else if (input && typeof input.url === 'string') {
                 url = input.url;
-            }
-
-            if (url && isBlocked(url)) {
-                console.log('[goouserscript] 已屏蔽 fetch:', url);
-                return Promise.reject(new TypeError('Blocked by goouserscript'));
             }
 
             if (url) {
@@ -104,36 +83,16 @@
     }
 
     // ============================================
-    // 2. 拦截 XMLHttpRequest
+    // 2. Hook XMLHttpRequest
     // ============================================
     const origOpen = XMLHttpRequest.prototype.open;
-    const origSend = XMLHttpRequest.prototype.send;
 
     XMLHttpRequest.prototype.open = function (method, url, ...rest) {
         let finalUrl = url;
         if (typeof finalUrl === 'string') {
-            if (isBlocked(finalUrl)) {
-                console.log('[goouserscript] 已屏蔽 XHR:', finalUrl);
-                this.__goouserscriptBlocked = true;
-                finalUrl = 'about:blank';
-            } else {
-                finalUrl = rewriteUrl(finalUrl);
-            }
+            finalUrl = rewriteUrl(finalUrl);
         }
         return origOpen.call(this, method, finalUrl, ...rest);
-    };
-
-    XMLHttpRequest.prototype.send = function (...args) {
-        if (this.__goouserscriptBlocked) {
-            setTimeout(() => {
-                try {
-                    this.dispatchEvent(new ProgressEvent('error'));
-                    this.dispatchEvent(new ProgressEvent('loadend'));
-                } catch (_) {}
-            }, 0);
-            return;
-        }
-        return origSend.apply(this, args);
     };
 
     // ============================================
@@ -151,10 +110,6 @@
                 get: desc.get,
                 set: function (val) {
                     if (typeof val === 'string' && val) {
-                        if (isBlocked(val)) {
-                            console.log('[goouserscript] 已阻止属性赋值:', prop, val);
-                            return;
-                        }
                         const newVal = rewriteUrl(val);
                         if (newVal !== val) {
                             val = newVal;
@@ -175,10 +130,6 @@
     const origSetAttribute = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function (name, value) {
         if (typeof value === 'string' && /^(src|href|data)$/i.test(name)) {
-            if (isBlocked(value)) {
-                console.log('[goouserscript] 已阻止 setAttribute:', name, value);
-                return;
-            }
             const newVal = rewriteUrl(value);
             if (newVal !== value) {
                 value = newVal;
@@ -211,12 +162,6 @@
 
         const raw = el.getAttribute && el.getAttribute(attr);
         if (!raw) return;
-
-        if (isBlocked(raw)) {
-            console.log('[goouserscript] 移除被屏蔽元素:', tag, raw);
-            if (el.parentNode) el.parentNode.removeChild(el);
-            return;
-        }
 
         const newUrl = rewriteUrl(raw);
         if (newUrl !== raw) {
