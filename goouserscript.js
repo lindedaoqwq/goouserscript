@@ -4,7 +4,7 @@
 // @description  nope
 // @author       lindedaoqwq
 // @license      MIT
-// @version      1.1.1
+// @version      1.2.0
 // @grant        none
 // @match        *://*/*
 // @run-at       document-start
@@ -34,6 +34,107 @@
         }
     ];
 
+    // ============================================
+    // Gooreplacer 屏蔽规则（仅中国大陆生效）
+    // ============================================
+    const BLOCK_RULES = [
+        /^https?:\/\/www\.google\.com\/jsapi(\?|$)/i,
+        /^https?:\/\/firebase\.googleapis\.com\//i,
+        /^https?:\/\/accounts\.google\.com\/gsi\/client(\?|$)/i,
+        /^https?:\/\/analytics\.tiktok\.com\//i,
+        /^https?:\/\/connect\.facebook\.net\//i
+    ];
+
+    const GEO_CACHE_KEY = 'goouserscript:mainland';
+    const GEO_CACHE_TTL = 30 * 60 * 1000;
+    const GEO_ENDPOINTS = [
+        { url: 'https://goouserscript.pages.dev/cdn-cgi/trace', type: 'trace' },
+        { url: 'https://api.country.is/', type: 'country' },
+        { url: 'https://ipinfo.io/json', type: 'country' }
+    ];
+
+    function detectMainlandByLocale() {
+        try {
+            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+            return timeZone === 'Asia/Shanghai' || timeZone === 'Asia/Urumqi';
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function readGeoCache() {
+        try {
+            const cached = JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || 'null');
+            if (cached && typeof cached.inMainland === 'boolean' && Date.now() - cached.ts < GEO_CACHE_TTL) {
+                return cached.inMainland;
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function writeGeoCache(value) {
+        try {
+            localStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ inMainland: value, ts: Date.now() }));
+        } catch (_) {}
+    }
+
+    let inMainlandChina = detectMainlandByLocale();
+
+    function fetchWithTimeout(fetchImpl, url, timeout = 2500) {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = setTimeout(() => {
+            if (controller) controller.abort();
+        }, timeout);
+        const options = {
+            cache: 'no-store',
+            credentials: 'omit',
+            headers: { Accept: 'application/json, text/plain' }
+        };
+        if (controller) options.signal = controller.signal;
+        return fetchImpl.call(window, url, options).finally(() => clearTimeout(timer));
+    }
+
+    async function detectMainlandByIp(fetchImpl) {
+        if (typeof fetchImpl !== 'function') return null;
+        for (const endpoint of GEO_ENDPOINTS) {
+            try {
+                const response = await fetchWithTimeout(fetchImpl, endpoint.url);
+                if (!response.ok) continue;
+                let country = '';
+                if (endpoint.type === 'trace') {
+                    const text = await response.text();
+                    const match = /^loc=([A-Z]{2})$/m.exec(text);
+                    if (match) country = match[1];
+                } else {
+                    const data = await response.json();
+                    country = typeof data.country === 'string' ? data.country.toUpperCase() : '';
+                }
+                if (/^[A-Z]{2}$/.test(country)) {
+                    return country === 'CN';
+                }
+            } catch (_) {}
+        }
+        return null;
+    }
+
+    function initGeoDetection(fetchImpl) {
+        const cached = readGeoCache();
+        if (cached !== null) {
+            inMainlandChina = cached;
+            console.log(`[goouserscript] 地区判断（缓存）：${inMainlandChina ? '中国大陆，屏蔽规则已启用' : '非中国大陆，屏蔽规则不生效'}`);
+            return;
+        }
+        detectMainlandByIp(fetchImpl).then((result) => {
+            if (result === null) {
+                console.log(`[goouserscript] 地区检测失败，按时区判断：${inMainlandChina ? '中国大陆' : '非中国大陆'}`);
+                return;
+            }
+            inMainlandChina = result;
+            writeGeoCache(result);
+            console.log(`[goouserscript] 地区判断：${inMainlandChina ? '中国大陆，屏蔽规则已启用' : '非中国大陆，屏蔽规则不生效'}`);
+        });
+    }
+
     function normalizeUrl(url) {
         if (!url || typeof url !== 'string') return '';
         try {
@@ -41,6 +142,12 @@
         } catch (_) {
             return url;
         }
+    }
+
+    function isBlocked(url) {
+        if (!inMainlandChina) return false;
+        const full = normalizeUrl(url);
+        return BLOCK_RULES.some(reg => reg.test(full));
     }
 
     function rewriteUrl(url) {
@@ -59,6 +166,7 @@
     // 1. Hook fetch
     // ============================================
     const origFetch = window.fetch;
+    initGeoDetection(origFetch);
     if (typeof origFetch === 'function') {
         window.fetch = function (input, init) {
             let url = '';
@@ -66,6 +174,11 @@
                 url = input;
             } else if (input && typeof input.url === 'string') {
                 url = input.url;
+            }
+
+            if (url && isBlocked(url)) {
+                console.log('[goouserscript] 已屏蔽 fetch:', url);
+                return Promise.reject(new TypeError('Blocked by goouserscript'));
             }
 
             if (url) {
@@ -86,13 +199,33 @@
     // 2. Hook XMLHttpRequest
     // ============================================
     const origOpen = XMLHttpRequest.prototype.open;
+    const origSend = XMLHttpRequest.prototype.send;
 
     XMLHttpRequest.prototype.open = function (method, url, ...rest) {
         let finalUrl = url;
         if (typeof finalUrl === 'string') {
-            finalUrl = rewriteUrl(finalUrl);
+            if (isBlocked(finalUrl)) {
+                console.log('[goouserscript] 已屏蔽 XHR:', finalUrl);
+                this.__goouserscriptBlocked = true;
+                finalUrl = 'about:blank';
+            } else {
+                finalUrl = rewriteUrl(finalUrl);
+            }
         }
         return origOpen.call(this, method, finalUrl, ...rest);
+    };
+
+    XMLHttpRequest.prototype.send = function (...args) {
+        if (this.__goouserscriptBlocked) {
+            setTimeout(() => {
+                try {
+                    this.dispatchEvent(new ProgressEvent('error'));
+                    this.dispatchEvent(new ProgressEvent('loadend'));
+                } catch (_) {}
+            }, 0);
+            return;
+        }
+        return origSend.apply(this, args);
     };
 
     // ============================================
@@ -110,6 +243,10 @@
                 get: desc.get,
                 set: function (val) {
                     if (typeof val === 'string' && val) {
+                        if (isBlocked(val)) {
+                            console.log('[goouserscript] 已阻止属性赋值:', prop, val);
+                            return;
+                        }
                         const newVal = rewriteUrl(val);
                         if (newVal !== val) {
                             val = newVal;
@@ -130,6 +267,10 @@
     const origSetAttribute = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function (name, value) {
         if (typeof value === 'string' && /^(src|href|data)$/i.test(name)) {
+            if (isBlocked(value)) {
+                console.log('[goouserscript] 已阻止 setAttribute:', name, value);
+                return;
+            }
             const newVal = rewriteUrl(value);
             if (newVal !== value) {
                 value = newVal;
@@ -162,6 +303,12 @@
 
         const raw = el.getAttribute && el.getAttribute(attr);
         if (!raw) return;
+
+        if (isBlocked(raw)) {
+            console.log('[goouserscript] 移除被屏蔽元素:', tag, raw);
+            if (el.parentNode) el.parentNode.removeChild(el);
+            return;
+        }
 
         const newUrl = rewriteUrl(raw);
         if (newUrl !== raw) {

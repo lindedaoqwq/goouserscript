@@ -606,6 +606,12 @@ svg {
     background: rgba(168, 85, 247, 0.09);
 }
 
+.flow-icon-red {
+    color: var(--red);
+    border-color: rgba(251, 113, 133, 0.13);
+    background: rgba(251, 113, 133, 0.07);
+}
+
 .flow-icon-blue {
     color: var(--blue);
     border-color: rgba(96, 165, 250, 0.13);
@@ -659,6 +665,11 @@ svg {
 .result-redirect {
     color: #d8b4fe;
     background: rgba(168, 85, 247, 0.1);
+}
+
+.result-blocked {
+    color: #fda4af;
+    background: rgba(251, 113, 133, 0.09);
 }
 
 .console-line {
@@ -759,7 +770,7 @@ svg {
 /* Stats */
 .stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     margin-top: 76px;
     padding: 28px 0;
     border-top: 1px solid var(--border);
@@ -835,7 +846,7 @@ svg {
 
 .feature-card {
     position: relative;
-    grid-column: span 6;
+    grid-column: span 4;
     overflow: hidden;
     min-height: 250px;
     padding: 28px;
@@ -856,7 +867,7 @@ svg {
 }
 
 .feature-grid .feature-privacy {
-    grid-column: span 6;
+    grid-column: span 4;
 }
 
 .feature-card::after {
@@ -951,6 +962,23 @@ svg {
 .route-diagram .icon {
     width: 15px;
     color: #4e4955;
+}
+
+.mini-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 22px;
+}
+
+.mini-stack span {
+    padding: 5px 8px;
+    border: 1px solid rgba(251, 113, 133, 0.09);
+    border-radius: 6px;
+    color: #8f737c;
+    background: rgba(251, 113, 133, 0.035);
+    font-family: var(--mono);
+    font-size: 9px;
 }
 
 .privacy-badge {
@@ -1221,10 +1249,8 @@ svg {
 /* Rules */
 .rules-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    max-width: 780px;
-    margin-inline: auto;
 }
 
 .rules-card {
@@ -1250,6 +1276,12 @@ svg {
     border-radius: 11px;
     color: var(--purple-bright);
     background: var(--purple-soft);
+}
+
+.rules-icon-red {
+    color: var(--red);
+    border-color: rgba(251, 113, 133, 0.13);
+    background: rgba(251, 113, 133, 0.07);
 }
 
 .rules-icon .icon {
@@ -1300,6 +1332,35 @@ svg {
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.08em;
+}
+
+.block-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.block-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 10px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.block-list code {
+    min-width: 0;
+    color: #b3acb9;
+    font-family: var(--mono);
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.block-list span {
+    flex: 0 0 auto;
+    color: #625c69;
+    font-size: 9px;
 }
 
 .rules-footnote {
@@ -1595,8 +1656,10 @@ svg {
     .floating-card { display: none; }
     .hero-visual { margin-top: 58px; }
     .feature-grid .feature-card { grid-column: span 6; }
+    .feature-grid .feature-card:nth-child(5) { grid-column: span 12; }
     .install-layout { grid-template-columns: 1fr; }
     .install-aside { max-width: 560px; width: 100%; }
+    .rules-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 680px) {
@@ -1633,8 +1696,10 @@ svg {
     .flow-result code { font-size: 8.5px; }
     .result-tag { font-size: 8px; padding: 1px 5px; }
     .console-line { font-size: 8.5px; padding: 9px; }
-    .stats { grid-template-columns: repeat(3, 1fr); margin-top: 52px; padding: 0; }
-    .stat { flex-direction: column; gap: 2px; padding: 20px 6px; }
+    .stats { grid-template-columns: repeat(2, 1fr); margin-top: 52px; padding: 0; }
+    .stat { flex-direction: column; gap: 2px; padding: 20px 8px; }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
     .stat strong { font-size: 22px; }
     .stat span { font-size: 10.5px; text-align: center; }
     .section { padding-top: 84px; }
@@ -1653,6 +1718,7 @@ svg {
     .rule-row { grid-template-columns: 1fr; gap: 5px; }
     .rule-row-head { grid-template-columns: 1fr 1fr; gap: 14px; }
     .rule-row-head span:last-child { display: block; }
+    .block-list li { align-items: flex-start; flex-direction: column; gap: 3px; }
     .faq-item summary { padding: 16px 17px; font-size: 12.5px; }
     .faq-answer { padding: 0 17px 17px; }
     .final-cta { padding: 48px 22px; border-radius: 22px; }
